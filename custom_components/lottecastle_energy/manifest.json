@@ -1,0 +1,12 @@
+{
+  "domain": "lottecastle_energy",
+  "name": "Lotte Castle Smart Home Energy",
+  "codeowners": ["@btslaurence"],
+  "config_flow": true,
+  "documentation": "https://github.com/btslaurence/ha-lottecastle-energy",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/btslaurence/ha-lottecastle-energy/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lotte Castle Smart Home",
+        "description": "Log in with the account of the Lotte Castle smart home app. The login is checked once. Repeated failed logins can lock the account on the site, so check the ID and password before retrying.",
+        "data": {
+          "username": "ID",
+          "password": "Password",
+          "apt_code": "Apartment complex code"
+        },
+        "data_description": {
+          "apt_code": "Code of the complex in the app's login request (81 for this home)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The site refused the login for {username}. Enter the current password. Repeated failed logins can lock the account.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The site refused the ID or password. Check them before trying again.",
+      "login_limited": "The site has limited logins for this account. Unlock it in the app or on the site, then try again.",
+      "cannot_connect": "Could not reach the site.",
+      "unknown": "The site answered in an unexpected way."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Logged in again."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "electricity_month": {
+        "name": "Electricity this month"
+      },
+      "electricity_month_average": {
+        "name": "Complex average this month"
+      },
+      "electricity_month_projection": {
+        "name": "Projected electricity this month"
+      },
+      "electricity_last_month": {
+        "name": "Electricity last month"
+      },
+      "rank": {
+        "name": "Rank"
+      }
+    }
+  }
+}
