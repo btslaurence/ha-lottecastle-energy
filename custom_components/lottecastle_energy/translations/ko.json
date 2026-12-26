@@ -46,6 +46,42 @@
       "electricity_last_month": {
         "name": "지난달 전력 사용량"
       },
+      "heating_month": {
+        "name": "이번 달 난방 사용량"
+      },
+      "heating_month_average": {
+        "name": "단지 세대평균 난방 이번 달"
+      },
+      "heating_month_projection": {
+        "name": "이번 달 예상 난방 사용량"
+      },
+      "heating_last_month": {
+        "name": "지난달 난방 사용량"
+      },
+      "water_month": {
+        "name": "이번 달 수도 사용량"
+      },
+      "water_month_average": {
+        "name": "단지 세대평균 수도 이번 달"
+      },
+      "water_month_projection": {
+        "name": "이번 달 예상 수도 사용량"
+      },
+      "water_last_month": {
+        "name": "지난달 수도 사용량"
+      },
+      "hot_water_month": {
+        "name": "이번 달 온수 사용량"
+      },
+      "hot_water_month_average": {
+        "name": "단지 세대평균 온수 이번 달"
+      },
+      "hot_water_month_projection": {
+        "name": "이번 달 예상 온수 사용량"
+      },
+      "hot_water_last_month": {
+        "name": "지난달 온수 사용량"
+      },
       "rank": {
         "name": "순위"
       }

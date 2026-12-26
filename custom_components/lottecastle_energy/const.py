@@ -1,6 +1,7 @@
 """Constants for the Lotte Castle smart home energy integration."""
 
 from datetime import timedelta
+from enum import StrEnum
 import logging
 from zoneinfo import ZoneInfo
 
@@ -16,3 +17,11 @@ UPDATE_INTERVAL = timedelta(minutes=30)
 SITE_TZ = ZoneInfo("Asia/Seoul")
 
 DATA_SESSION = f"{DOMAIN}_session"
+
+
+class AdditionalMeter(StrEnum):
+    """Meter contents types that use the electricity session."""
+
+    HEATING = "HEATING"
+    WATER = "WATER"
+    HOT_WATER = "HOTWATER"

@@ -46,6 +46,42 @@
       "electricity_last_month": {
         "name": "Electricity last month"
       },
+      "heating_month": {
+        "name": "Heating this month"
+      },
+      "heating_month_average": {
+        "name": "Complex average heating this month"
+      },
+      "heating_month_projection": {
+        "name": "Projected heating this month"
+      },
+      "heating_last_month": {
+        "name": "Heating last month"
+      },
+      "water_month": {
+        "name": "Water usage this month"
+      },
+      "water_month_average": {
+        "name": "Complex average water usage this month"
+      },
+      "water_month_projection": {
+        "name": "Projected water usage this month"
+      },
+      "water_last_month": {
+        "name": "Water usage last month"
+      },
+      "hot_water_month": {
+        "name": "Hot water usage this month"
+      },
+      "hot_water_month_average": {
+        "name": "Complex average hot water usage this month"
+      },
+      "hot_water_month_projection": {
+        "name": "Projected hot water usage this month"
+      },
+      "hot_water_last_month": {
+        "name": "Hot water usage last month"
+      },
       "rank": {
         "name": "Rank"
       }

@@ -26,7 +26,9 @@ def month_end(start: datetime) -> datetime:
     return start + timedelta(days=days)
 
 
-def projected_month_usage(reading: MeterReading, now: datetime) -> float | None:
+def projected_month_usage(
+    reading: MeterReading, now: datetime, *, precision: int = 1
+) -> float | None:
     """Month total if usage continues at the pace so far.
 
     The app divides by whole days including today, which reads low just
@@ -42,7 +44,7 @@ def projected_month_usage(reading: MeterReading, now: datetime) -> float | None:
     elapsed = (now - start).total_seconds()
     if elapsed < 86400:
         return None
-    return round(reading.month_usage * (end - start).total_seconds() / elapsed, 1)
+    return round(reading.month_usage * (end - start).total_seconds() / elapsed, precision)
 
 
 def previous_month_usage(reading: MeterReading) -> float | None:

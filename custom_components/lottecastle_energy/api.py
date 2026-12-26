@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import json
 import logging
+import math
 import re
 import secrets
 import string
@@ -32,6 +33,8 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 from yarl import URL
+
+from .const import AdditionalMeter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,7 +92,7 @@ class MonthlyUsage:
 
 @dataclass(frozen=True, slots=True)
 class MeterReading:
-    """Electricity usage as returned by GetMeterContents."""
+    """Monthly usage as returned by GetMeterContents."""
 
     month_usage: float
     average_usage: float
@@ -131,9 +134,12 @@ def _hidden_input(html: str, input_id: str) -> str | None:
 
 def _to_float(value: Any, field: str) -> float:
     try:
-        return float(value)
-    except (TypeError, ValueError) as err:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as err:
         raise LotteCastleApiError(f"{field} is not a number") from err
+    if not math.isfinite(number):
+        raise LotteCastleApiError(f"{field} is not finite")
+    return number
 
 
 def parse_meter(payload: Any) -> MeterReading:
@@ -144,26 +150,37 @@ def parse_meter(payload: Any) -> MeterReading:
     except (KeyError, TypeError) as err:
         raise LotteCastleApiError("meter response has no Envelope.Body") from err
 
+    if not isinstance(body, dict):
+        raise LotteCastleApiError("meter Body is not an object")
+
     code = str(body.get("ErrorCode", "0")).strip()
     if code != "0":
         raise LotteCastleApiError(
             f"meter ErrorCode {code}: {body.get('ErrorMessage') or ''}".strip()
         )
 
+    usage = body.get("Usage")
+    if usage is not None and not isinstance(usage, list):
+        raise LotteCastleApiError("meter Usage is not an array")
     history: list[MonthlyUsage] = []
-    for item in body.get("Usage") or []:
+    for item in usage or []:
         try:
+            month = int(item["Period"])
+            if not 1 <= month <= 12:
+                raise ValueError("month out of range")
             history.append(
                 MonthlyUsage(
-                    month=int(item["Period"]),
+                    month=month,
                     usage=_to_float(item["Amount"], "Amount"),
                     average=_to_float(item["AverageUsage"], "AverageUsage"),
                 )
             )
-        except (KeyError, TypeError, ValueError) as err:
+        except (KeyError, TypeError, ValueError, OverflowError) as err:
             raise LotteCastleApiError("meter Usage item is malformed") from err
 
     header = envelope.get("Header") or {}
+    if not isinstance(header, dict):
+        raise LotteCastleApiError("meter Header is not an object")
     rank = body.get("Rank")
     return MeterReading(
         month_usage=_to_float(body.get("MonthUsage"), "MonthUsage"),
@@ -256,6 +273,14 @@ class LotteCastleClient:
                 self._token = None
                 await self._async_login()
                 status, payload = await self._async_meter_request()
+            return self._parse_or_raise(status, payload)
+
+    async def async_get_additional_meter(self, meter: AdditionalMeter) -> MeterReading:
+        """Read another meter with the token acquired by the electricity request."""
+        async with self._lock:
+            status, payload = await self._async_meter_request(meter)
+            if status in (401, 403):
+                raise LotteCastleApiError("additional meter request refused")
             return self._parse_or_raise(status, payload)
 
     async def async_validate(self) -> MeterReading:
@@ -442,12 +467,14 @@ class LotteCastleClient:
         self._set_token(token)
         _LOGGER.debug("logged in, token expires %s", self._token_expiry)
 
-    async def _async_meter_request(self) -> tuple[int, Any | None]:
+    async def _async_meter_request(
+        self, contents_type: str = "ELECTRONIC"
+    ) -> tuple[int, Any | None]:
         """Return (HTTP status, JSON body or None if the body is not JSON)."""
         try:
             async with self._session.post(
                 self._url("/api/v1/condition/meter"),
-                data={"data": json.dumps({"ContentsType": "ELECTRONIC"}, separators=(",", ":"))},
+                data={"data": json.dumps({"ContentsType": contents_type}, separators=(",", ":"))},
                 headers={
                     **self._headers(self._url("/energy/electronic")),
                     "Authorization": f"Bearer {self._token}",

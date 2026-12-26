@@ -7,6 +7,7 @@ package name, so these tests do not set up the integration itself.
 from __future__ import annotations
 
 import base64
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 import importlib
 import json
@@ -62,6 +63,57 @@ METER_RESPONSE = {
     }
 }
 
+HEATING_RESPONSE = {
+    "Envelope": {
+        "Body": {
+            "Usage": [
+                {"Amount": "1.27", "Period": "11", "AverageUsage": "0.82"},
+                {"Amount": "0.20", "Period": "10", "AverageUsage": "0.17"},
+            ],
+            "MonthUsage": "1.27",
+            "AverageUsage": "0.82",
+            "ErrorCode": "0",
+            "UnitName": "",
+            "ContentsType": "HEATING",
+        }
+    }
+}
+
+
+ADDITIONAL_RESPONSES = {
+    "HEATING": HEATING_RESPONSE,
+    "WATER": {
+        "Envelope": {
+            "Body": {
+                "Usage": [
+                    {"Amount": "13.34", "Period": "12", "AverageUsage": "10.70"},
+                    {"Amount": "8.20", "Period": "11", "AverageUsage": "8.41"},
+                ],
+                "MonthUsage": "13.34",
+                "AverageUsage": "10.70",
+                "ErrorCode": "0",
+                "UnitName": "",
+                "ContentsType": "WATER",
+            }
+        }
+    },
+    "HOTWATER": {
+        "Envelope": {
+            "Body": {
+                "Usage": [
+                    {"Amount": "6.47", "Period": "12", "AverageUsage": "3.33"},
+                    {"Amount": "2.07", "Period": "11", "AverageUsage": "2.63"},
+                ],
+                "MonthUsage": "6.47",
+                "AverageUsage": "3.33",
+                "ErrorCode": "0",
+                "UnitName": "",
+                "ContentsType": "HOTWATER",
+            }
+        }
+    },
+}
+
 
 def make_jwt(exp: datetime) -> str:
     def b64(obj: dict) -> str:
@@ -86,6 +138,9 @@ class FakeSite:
         self.issued: list[str] = []
         self.valid_tokens: set[str] = set()
         self.meter_calls: list[dict] = []
+        self.electricity_payload = deepcopy(METER_RESPONSE)
+        self.additional_payloads = deepcopy(ADDITIONAL_RESPONSES)
+        self.meter_statuses: dict[str, int] = {}
         self.logins = 0
         self.page_reissues_token = False
         self.app = web.Application()
@@ -164,8 +219,13 @@ class FakeSite:
         self.meter_calls.append({"token": token, "form": form})
         if token not in self.valid_tokens:
             return web.Response(status=401)
-        assert form["data"] == '{"ContentsType":"ELECTRONIC"}'
-        return web.json_response(METER_RESPONSE)
+        contents_type = json.loads(form["data"])["ContentsType"]
+        if contents_type == "ELECTRONIC":
+            return web.json_response(self.electricity_payload)
+        return web.json_response(
+            self.additional_payloads[contents_type],
+            status=self.meter_statuses.get(contents_type, 200),
+        )
 
 
 class Clock:
@@ -221,6 +281,14 @@ async def test_login_and_meter(site, session):
     assert site.logins == 1
     assert client.token_expiry == site.token_exp
     assert client.stats["password_logins"] == 1
+
+
+async def test_validate_reads_only_electricity(site, session):
+    client = make_client(site, session, Clock())
+    await client.async_validate()
+    assert [call["form"]["data"] for call in site.meter_calls] == [
+        '{"ContentsType":"ELECTRONIC"}',
+    ]
 
 
 async def test_token_reused_until_near_expiry(site, session):
